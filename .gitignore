@@ -1,0 +1,11 @@
+/Backend/node_modules/
+/Backend/storage/*
+!/Backend/storage/.gitkeep
+/Backend/readme.md
+
+
+/Frontend/node_modules/
+/Frontend/readme.md/
+
+readme.md
+images
