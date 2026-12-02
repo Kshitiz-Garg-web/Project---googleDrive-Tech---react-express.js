@@ -1,20 +1,23 @@
 import express from 'express'
+import cors from 'cors'
 import { createWriteStream } from 'node:fs'
 import fs from 'node:fs/promises'
+
+
 const app = express()
 app.listen(8081)
 
-async function serveDirectory(reqPath, res) {
-  const storagePath = `./storage${reqPath}`
-  console.log('-> ', storagePath)
-  const urlPath = reqPath === '' ? reqPath : reqPath
-  // //const itemPath = `${urlPath}/${encodeURIComponent(item)}`
-  const arr = await fs.readdir(storagePath)
-  const storageList = arr.filter((item) => item !== '.gitkeep')
-  // res.setHeader("Content-Type", mime.lookup('json'))
-  // res.end(JSON.stringify(storageList))
-  res.json(storageList)
-}
+// async function serveDirectory(reqPath, res) {
+//   const storagePath = `./storage${reqPath}`
+//   console.log('-> ', storagePath)
+//   const urlPath = reqPath === '' ? reqPath : reqPath
+//   // //const itemPath = `${urlPath}/${encodeURIComponent(item)}`
+//   const arr = await fs.readdir(storagePath)
+//   const storageList = arr.filter((item) => item !== '.gitkeep')
+//   // res.setHeader("Content-Type", mime.lookup('json'))
+//   // res.end(JSON.stringify(storageList))
+//   res.json(storageList)
+// }
 // function getInfoFromUrl(req) {
 //   const actualUrl = decodeURIComponent(req.url)
 //   const [reqPath, queryString] = actualUrl.split("?")
@@ -39,13 +42,14 @@ async function serveDirectory(reqPath, res) {
 // }
 
 app.use(express.json())
-app.use((req, res, next) => {
-  res.set('Access-Control-Allow-Origin', "*")
-  res.set('Access-Control-Allow-Methods', '*')
-  res.set('Access-Control-Allow-Headers', "*")
-  // console.log('rew.url-> ', req.url)
-  next()
-})
+// app.use((req, res, next) => {
+//   res.set('Access-Control-Allow-Origin', "*")
+//   res.set('Access-Control-Allow-Methods', '*')
+//   res.set('Access-Control-Allow-Headers', "*")
+//   // console.log('rew.url-> ', req.url)
+//   next()
+// })
+app.use(cors())
 
 
 // // here we are sending , serving whole folder
@@ -57,7 +61,7 @@ app.use((req, res, next) => {
 //   serveStatci(req,res,next)
 // })
 // // here we are sending a paticlauer file , we have more control 
-app.get('/:filename', (req, res) => {
+app.get('/files/:filename', (req, res) => {
   const { filename } = req.params
   if (req.query.action === 'download') {
     res.setHeader("content-disposition", "attachment")
@@ -66,7 +70,7 @@ app.get('/:filename', (req, res) => {
 })
 
 // delelte file
-app.delete('/:filename', async (req, res) => {
+app.delete('/files/:filename', async (req, res) => {
   const { filename } = req.params
   console.log('we will delete to this file soon - ', filename)
   try {
@@ -78,7 +82,7 @@ app.delete('/:filename', async (req, res) => {
 })
 
 // rename file
-app.patch('/:filename', async (req, res) => {
+app.patch('/files/:filename', async (req, res) => {
   const { filename } = req.params
   const { newFileName } = req.body
   try {
@@ -91,11 +95,11 @@ app.patch('/:filename', async (req, res) => {
 })
 
 // upload file
-app.post('/:filename', async (req, res) => {
+app.post('/files/:filename', async (req, res) => {
   const { filename } = req.params
   try {
     // const writeStream = createWriteStream(`./storage/${filename}`)
-    const fileHandler = await fs.open(`./storage/${filename}`,'w+')
+    const fileHandler = await fs.open(`./storage/${filename}`, 'w+')
     const writeStream = fileHandler.createWriteStream()
 
     req.pipe(writeStream)
@@ -109,8 +113,19 @@ app.post('/:filename', async (req, res) => {
 })
 
 // get 
-app.get('/', (req, res, next) => {
-  serveDirectory(req.url, res)
+app.get("/directory{/:dirname}", async (req, res, next) => {
+  const { dirname } = req.params;
+  console.log(dirname)
+  const fullPath = `./storage/${dirname ? dirname : ""}`
+  console.log(fullPath)
+  const storageList = await fs.readdir(fullPath)
+  const directoryList = []
+  for (const item of storageList) {
+    const itemInfo = await fs.stat(`${fullPath}/${item}`)
+    directoryList.push({
+      name: item,
+      isDirectory: itemInfo.isDirectory()
+    })
+  }
+  res.json(directoryList)
 })
-
-
