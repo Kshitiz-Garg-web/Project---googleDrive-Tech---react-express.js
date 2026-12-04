@@ -2,6 +2,7 @@ import express from 'express'
 import cors from 'cors'
 import { createWriteStream } from 'node:fs'
 import fs from 'node:fs/promises'
+import path from 'node:path'
 
 
 const app = express()
@@ -52,41 +53,52 @@ app.use(express.json())
 app.use(cors())
 
 
-// // here we are sending , serving whole folder
-// app.use((req, res, next) => {
-//   if (req.query.action === 'download') {
-//     res.setHeader("content-disposition", "attachment")
-//   }
-//   const serveStatci = express.static('storage')
-//   serveStatci(req,res,next)
-// })
-// // here we are sending a paticlauer file , we have more control 
-app.get('/files/:filename', (req, res) => {
-  const { filename } = req.params
+// serving file for preview or downlaod
+app.get('/files/*filepath', (req, res) => {
+  const filePath = req.params.filepath
+
   if (req.query.action === 'download') {
     res.setHeader("content-disposition", "attachment")
   }
-  res.sendFile(`${import.meta.dirname}/storage/${filename}`)
+
+  const fullPath = path.join(import.meta.dirname, 'storage', ...filePath)
+  res.sendFile(fullPath)
 })
 
-// delelte file
-app.delete('/files/:filename', async (req, res) => {
-  const { filename } = req.params
-  console.log('we will delete to this file soon - ', filename)
+// delelte file and delete folder
+app.delete('/files/*filepath', async (req, res) => {
+  const filepath = req.params.filepath
+  const fullpath = path.join('storage', ...filepath)
   try {
-    await fs.rm(`storage/${filename}`)
+    await fs.rm(fullpath, {
+      recursive: true
+    })
     res.json({ message: "File Deleted successfully" })
   } catch (error) {
     res.status(404).json({ message: "File not found" })
   }
 })
 
-// rename file
-app.patch('/files/:filename', async (req, res) => {
-  const { filename } = req.params
+// rename file and rename folder
+app.patch('/files/*filepath', async (req, res) => {
+
+  const filePath = req.params.filepath ?? []
   const { newFileName } = req.body
+
+
+  const olderPath = path.join('storage', ...filePath)
+  console.log('olderPath -> ', olderPath)
+
+
+
+  filePath[filePath.length - 1] = newFileName
+  const newPath = path.join('storage', ...filePath)
+  console.log('newPath -> ', newPath)
+
+
+
   try {
-    await fs.rename(`storage/${filename}`, `storage/${newFileName}`)
+    await fs.rename(olderPath, newPath)
     res.json({ message: "File is renamed successfully" })
   } catch (error) {
     res.status(404).json({ message: "got some error" })
@@ -95,11 +107,12 @@ app.patch('/files/:filename', async (req, res) => {
 })
 
 // upload file
-app.post('/files/:filename', async (req, res) => {
-  const { filename } = req.params
+app.post('/files/*filepath', async (req, res) => {
+  const filepath = req.params.filepath
+  const fullpath = path.join('storage', ...filepath)
   try {
     // const writeStream = createWriteStream(`./storage/${filename}`)
-    const fileHandler = await fs.open(`./storage/${filename}`, 'w+')
+    const fileHandler = await fs.open(fullpath, 'w+')
     const writeStream = fileHandler.createWriteStream()
 
     req.pipe(writeStream)
@@ -112,11 +125,15 @@ app.post('/files/:filename', async (req, res) => {
   }
 })
 
-// get 
-app.get("/directory{/:dirname}", async (req, res, next) => {
-  const { dirname } = req.params;
+// serving directory
+app.get("/directory{/*dirname}", async (req, res, next) => {
+  const dirname = req.params.dirname ?? []
   console.log(dirname)
-  const fullPath = `./storage/${dirname ? dirname : ""}`
+  const directoryPath = path.join(...dirname)
+
+
+  console.log(directoryPath)
+  const fullPath = `./storage/${directoryPath ? directoryPath : ""}`
   console.log(fullPath)
   const storageList = await fs.readdir(fullPath)
   const directoryList = []

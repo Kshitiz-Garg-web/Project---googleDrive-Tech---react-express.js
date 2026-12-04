@@ -1,6 +1,6 @@
 import { useState, useId } from 'react'
 import { useEffect } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 
 
 function DirectoryView() {
@@ -17,20 +17,20 @@ function DirectoryView() {
   const [trigerRender, setTrigerRender] = useState(false)
   const [alertMsg, setAlertMsg] = useState(null)
   const { '*': directoryName } = useParams()
- 
+
 
 
   useEffect(() => {
     serverCallGetFolder(BASE_URL)
     setTrigerRender(false)
-  }, [trigerRender])
+  }, [trigerRender, directoryName])
 
 
   async function editModeHandler(filename) {
-    console.log(filename.list)
+    console.log(filename)
     setEditMode(true)
-    setOldFilename(filename.list)
-    setEditInputValue(filename.list)
+    setOldFilename(filename)
+    setEditInputValue(filename)
   }
 
   async function editHandler(e) {
@@ -69,7 +69,7 @@ function DirectoryView() {
     // const readStream = await file.stream()
     // console.log(readStream)
     const xhr = new XMLHttpRequest()
-    xhr.open('POST', `${BASE_URL}/files/${filename}`, true)
+    xhr.open('POST', `${BASE_URL}/files/${directoryName?directoryName+'/':""}${filename}`, true)
     // xhr.setRequestHeader("filename", `${file.name}`)
     xhr.addEventListener('load', () => {
       // console.log(xhr.response)
@@ -98,7 +98,7 @@ function DirectoryView() {
 
   async function serverCallToEdit() {
     console.log(oldFilename)
-    const res = await fetch(`${BASE_URL}/files/${oldFilename}`, {
+    const res = await fetch(`${BASE_URL}/files/${directoryName?directoryName+'/':""}${oldFilename}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json"
@@ -116,7 +116,7 @@ function DirectoryView() {
   }
 
   async function serverCallDeleteHandler(filename) {
-    await fetch(`${BASE_URL}/files/${filename}`, {
+    await fetch(`${BASE_URL}/files/${directoryName?directoryName+'/':""}${filename}`, {
       method: "DELETE",
     })
       .then((res) => res.json())
@@ -152,12 +152,16 @@ function DirectoryView() {
 
           <span>{name}</span>&nbsp;
 
-          {isDirectory && <a href={`./${name}`}>open</a>}
-          {!isDirectory && <a href={`${BASE_URL}/files/${encodeURIComponent(name)}?action=open&happy=true&enjoy=false`}>open</a>}
+          {/* {isDirectory && <a href={`${directoryName}/$
+          {name}`}>open</a>} */}
+          {isDirectory && <Link to={`./${name}`}>open</Link>}
 
-          {!isDirectory && <a href={`${BASE_URL}/files/${encodeURIComponent(name)}?action=download&happy=true&enjoy=false`}>download</a>}
 
-          <button onClick={() => editModeHandler({ name })}>edit</button>
+          {!isDirectory && <a href={`${BASE_URL}/files/${directoryName}/${encodeURIComponent(name)}?action=open&happy=true&enjoy=false`}>open</a>}
+
+          {!isDirectory && <a href={`${BASE_URL}/files/${directoryName}/${encodeURIComponent(name)}?action=download&happy=true&enjoy=false`}>download</a>}
+
+          <button onClick={() => editModeHandler(name)}>edit</button>
 
           <button onClick={() => serverCallDeleteHandler(name)}>delete</button>
 
