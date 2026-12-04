@@ -1,3 +1,4 @@
+
 import { useState, useId } from 'react'
 import { useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -16,6 +17,7 @@ function DirectoryView() {
   const [oldFilename, setOldFilename] = useState(null)
   const [trigerRender, setTrigerRender] = useState(false)
   const [alertMsg, setAlertMsg] = useState(null)
+  const [newFolderName, setNewFolderName] = useState('')
   const { '*': directoryName } = useParams()
 
 
@@ -46,6 +48,19 @@ function DirectoryView() {
     }, 2000)
   }
 
+  async function server_call_create_repository() {
+    const res = await fetch(`${BASE_URL}/directory/${directoryName ? directoryName : ''}`, {
+      body: JSON.stringify({ newFolderName }),
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+    })
+    const data = await res.json()
+    setNewFolderName("")
+    alertMessag(data.message)
+    setTrigerRender(true)
+  }
 
 
   function serverCallGetFolder(BASE_URL) {
@@ -69,7 +84,7 @@ function DirectoryView() {
     // const readStream = await file.stream()
     // console.log(readStream)
     const xhr = new XMLHttpRequest()
-    xhr.open('POST', `${BASE_URL}/files/${directoryName?directoryName+'/':""}${filename}`, true)
+    xhr.open('POST', `${BASE_URL}/files/${directoryName ? directoryName + '/' : ""}${filename}`, true)
     // xhr.setRequestHeader("filename", `${file.name}`)
     xhr.addEventListener('load', () => {
       // console.log(xhr.response)
@@ -98,7 +113,7 @@ function DirectoryView() {
 
   async function serverCallToEdit() {
     console.log(oldFilename)
-    const res = await fetch(`${BASE_URL}/files/${directoryName?directoryName+'/':""}${oldFilename}`, {
+    const res = await fetch(`${BASE_URL}/files/${directoryName ? directoryName + '/' : ""}${oldFilename}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json"
@@ -116,7 +131,7 @@ function DirectoryView() {
   }
 
   async function serverCallDeleteHandler(filename) {
-    await fetch(`${BASE_URL}/files/${directoryName?directoryName+'/':""}${filename}`, {
+    await fetch(`${BASE_URL}/files/${directoryName ? directoryName + '/' : ""}${filename}`, {
       method: "DELETE",
     })
       .then((res) => res.json())
@@ -143,6 +158,12 @@ function DirectoryView() {
         <input value={editInputValue} onInput={editHandler} name='inputfiled' />
         <button onClick={serverCallToEdit}>sumbit</button>
       </div> : ""}
+
+      <div className="container_2">
+        <input type="text" onChange={(e) => setNewFolderName(e.target.value)} value={newFolderName} />
+        <button onClick={server_call_create_repository}>Add Folder</button>
+      </div>
+
       {folderItems.map(({ name, isDirectory }, i) => {
         return <div key={i}>
 
@@ -169,8 +190,6 @@ function DirectoryView() {
         </div>
       })}
     </div >
-
-
   }
 
 }

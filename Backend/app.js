@@ -146,3 +146,25 @@ app.get("/directory{/*dirname}", async (req, res, next) => {
   }
   res.json(directoryList)
 })
+
+
+// create directory
+app.post('/directory{/*dirname}', async (req, res, next) => {
+  const dirname = req.params.dirname ?? []
+  console.log('dirname -> ', dirname)
+  const { newFolderName } = req.body
+  console.log('folderName -> ', newFolderName)
+  const fullpath = path.join('storage', ...dirname, newFolderName)
+  console.log('fullpath -> ', fullpath)
+
+  try {
+    await fs.mkdir(fullpath)
+    res.json({ message: "directory is added successfully " })
+  } catch (error) {
+    console.log(error)
+    res.json({ message: "directory is not added" })
+  }
+})
+
+// delete directory
+
