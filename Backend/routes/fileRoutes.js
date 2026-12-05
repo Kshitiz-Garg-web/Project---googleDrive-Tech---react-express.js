@@ -1,0 +1,80 @@
+import express from 'express'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
+const router = express.Router()
+console.log(router)
+
+// serving file for preview or downlaod
+router.get('/*filepath', (req, res) => {
+  const filePath = req.params.filepath
+
+  if (req.query.action === 'download') {
+    res.setHeader("content-disposition", "attachment")
+  }
+
+  const fullPath = path.join(process.cwd(), 'storage', ...filePath)
+  res.sendFile(fullPath)
+})
+
+// delelte file and delete folder
+router.delete('/*filepath', async (req, res) => {
+  const filepath = req.params.filepath
+  const fullpath = path.join('storage', ...filepath)
+  try {
+    await fs.rm(fullpath, {
+      recursive: true
+    })
+    res.json({ message: "File Deleted successfully" })
+  } catch (error) {
+    res.status(404).json({ message: "File not found" })
+  }
+})
+
+// rename file and rename folder
+router.patch('/*filepath', async (req, res) => {
+
+  const filePath = req.params.filepath ?? []
+  const { newFileName } = req.body
+
+
+  const olderPath = path.join('storage', ...filePath)
+  console.log('olderPath -> ', olderPath)
+
+
+
+  filePath[filePath.length - 1] = newFileName
+  const newPath = path.join('storage', ...filePath)
+  console.log('newPath -> ', newPath)
+
+
+
+  try {
+    await fs.rename(olderPath, newPath)
+    res.json({ message: "File is renamed successfully" })
+  } catch (error) {
+    res.status(404).json({ message: "got some error" })
+    console.log(`server error :: app.js :: update :: rename -> ${error.message}`)
+  }
+})
+
+// upload file
+router.post('/*filepath', async (req, res) => {
+  const filepath = req.params.filepath
+  const fullpath = path.join('storage', ...filepath)
+  try {
+    // const writeStream = createWriteStream(`./storage/${filename}`)
+    const fileHandler = await fs.open(fullpath, 'w+')
+    const writeStream = fileHandler.createWriteStream()
+
+    req.pipe(writeStream)
+    req.on('end', () => {
+      res.json({ message: "File is upload successfully" })
+    })
+  } catch (error) {
+    res.status(404).json({ message: "got some error" })
+    console.log(`server error :: app.js :: post :: upload -> ${error.message}`)
+  }
+})
+
+export default router
